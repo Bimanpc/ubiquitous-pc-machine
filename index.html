@@ -1,0 +1,406 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>AI Code IDE</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #1a1a2e 0%, #16213e 100%);
+            min-height: 100vh;
+            color: #e4e4e4;
+        }
+
+        .container {
+            display: flex;
+            height: 100vh;
+        }
+
+        /* Sidebar */
+        .sidebar {
+            width: 250px;
+            background: #0f0f23;
+            border-right: 1px solid #333;
+            padding: 20px;
+        }
+
+        .logo {
+            font-size: 24px;
+            font-weight: bold;
+            color: #6d4aff;
+            margin-bottom: 30px;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .menu-item {
+            padding: 12px 15px;
+            margin: 5px 0;
+            border-radius: 8px;
+            cursor: pointer;
+            transition: background 0.3s;
+        }
+
+        .menu-item:hover {
+            background: #6d4aff;
+        }
+
+        .menu-item.active {
+            background: #6d4aff;
+        }
+
+        /* Main Editor Area */
+        .main-content {
+            flex: 1;
+            display: flex;
+            flex-direction: column;
+        }
+
+        .toolbar {
+            background: #1e1e3f;
+            padding: 15px;
+            border-bottom: 1px solid #333;
+            display: flex;
+            gap: 10px;
+        }
+
+        .btn {
+            padding: 8px 20px;
+            border: none;
+            border-radius: 6px;
+            cursor: pointer;
+            font-size: 14px;
+            transition: all 0.3s;
+        }
+
+        .btn-primary {
+            background: #6d4aff;
+            color: white;
+        }
+
+        .btn-primary:hover {
+            background: #5a40d9;
+        }
+
+        .btn-secondary {
+            background: #333;
+            color: white;
+        }
+
+        .editor-container {
+            flex: 1;
+            display: flex;
+        }
+
+        .code-editor {
+            flex: 1;
+            background: #0d0d1a;
+            padding: 20px;
+            border-right: 1px solid #333;
+        }
+
+        .preview-panel {
+            flex: 1;
+            background: #ffffff;
+            padding: 20px;
+            overflow-y: auto;
+        }
+
+        textarea.code-input {
+            width: 100%;
+            height: calc(100% - 50px);
+            background: #0d0d1a;
+            color: #e4e4e4;
+            border: 1px solid #333;
+            border-radius: 8px;
+            padding: 15px;
+            font-family: 'Courier New', monospace;
+            font-size: 14px;
+            resize: none;
+            line-height: 1.6;
+        }
+
+        textarea.code-input:focus {
+            outline: 2px solid #6d4aff;
+        }
+
+        /* AI Chat Panel */
+        .ai-panel {
+            width: 300px;
+            background: #0f0f23;
+            border-left: 1px solid #333;
+            display: flex;
+            flex-direction: column;
+        }
+
+        .ai-header {
+            padding: 15px;
+            border-bottom: 1px solid #333;
+            background: #16163a;
+        }
+
+        .ai-messages {
+            flex: 1;
+            padding: 15px;
+            overflow-y: auto;
+        }
+
+        .message {
+            margin-bottom: 15px;
+            padding: 10px 15px;
+            border-radius: 8px;
+        }
+
+        .user-message {
+            background: #2a2a4a;
+            align-self: flex-end;
+        }
+
+        .ai-message {
+            background: #6d4aff;
+            color: white;
+        }
+
+        .ai-input-area {
+            padding: 15px;
+            border-top: 1px solid #333;
+        }
+
+        .ai-input {
+            width: 100%;
+            padding: 10px;
+            border: 1px solid #333;
+            border-radius: 6px;
+            background: #1e1e3f;
+            color: white;
+            margin-bottom: 10px;
+        }
+
+        .status-bar {
+            background: #1e1e3f;
+            padding: 10px 20px;
+            border-top: 1px solid #333;
+            font-size: 12px;
+            display: flex;
+            justify-content: space-between;
+        }
+
+        .indicator {
+            display: inline-block;
+            width: 8px;
+            height: 8px;
+            border-radius: 50%;
+            margin-right: 5px;
+        }
+
+        .green { background: #4caf50; }
+        .purple { background: #6d4aff; }
+
+        iframe {
+            width: 100%;
+            height: 100%;
+            border: none;
+            background: white;
+        }
+
+        .tabs {
+            display: flex;
+            gap: 5px;
+            padding: 10px 20px;
+            background: #16163a;
+        }
+
+        .tab {
+            padding: 8px 20px;
+            background: #0f0f23;
+            border: none;
+            color: #888;
+            cursor: pointer;
+            border-radius: 6px 6px 0 0;
+        }
+
+        .tab.active {
+            background: #1e1e3f;
+            color: white;
+            border-bottom: 2px solid #6d4aff;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <!-- Sidebar -->
+        <aside class="sidebar">
+            <div class="logo">
+                <span>🤖</span> AI IDE
+            </div>
+            <div class="menu-item active">📝 Editor</div>
+            <div class="menu-item">🔍 Debug</div>
+            <div class="menu-item">⚙️ Settings</div>
+            <div class="menu-item">💬 AI Assistant</div>
+            <div class="menu-item">📁 Files</div>
+            <div class="menu-item">📊 Analytics</div>
+        </aside>
+
+        <!-- Main Content -->
+        <main class="main-content">
+            <div class="toolbar">
+                <button class="btn btn-primary" onclick="runCode()">▶ Run</button>
+                <button class="btn btn-secondary" onclick="clearCode()">Clear</button>
+                <button class="btn btn-secondary" onclick="saveCode()">Save</button>
+                <button class="btn btn-secondary" onclick="askAI()">✨ AI Help</button>
+            </div>
+
+            <div class="tabs">
+                <button class="tab active">HTML</button>
+                <button class="tab">CSS</button>
+                <button class="tab">JavaScript</button>
+            </div>
+
+            <div class="editor-container">
+                <div class="code-editor">
+                    <textarea 
+                        class="code-input" 
+                        id="codeInput" 
+                        placeholder="<!-- Write your HTML code here -->
+<div class='container'>
+  <h1>Hello World</h1>
+  <p>Start coding!</p>
+</div>"
+                    ></textarea>
+                </div>
+                <div class="preview-panel">
+                    <iframe id="previewFrame"></iframe>
+                </div>
+            </div>
+
+            <div class="status-bar">
+                <div><span class="indicator green"></span>Connected</div>
+                <div><span class="indicator purple"></span>AI Active | Lines: <span id="lineCount">1</span></div>
+            </div>
+        </main>
+
+        <!-- AI Assistant Panel -->
+        <aside class="ai-panel">
+            <div class="ai-header">
+                <h3>🧠 AI Assistant</h3>
+            </div>
+            <div class="ai-messages" id="messages">
+                <div class="message ai-message">
+                    Hello! I'm your AI coding assistant. How can I help you today?
+                </div>
+            </div>
+            <div class="ai-input-area">
+                <input 
+                    type="text" 
+                    class="ai-input" 
+                    id="aiInput" 
+                    placeholder="Ask AI for help..."
+                />
+                <button class="btn btn-primary" onclick="sendMessage()" style="width: 100%;">Send</button>
+            </div>
+        </aside>
+    </div>
+
+    <script>
+        const codeInput = document.getElementById('codeInput');
+        const previewFrame = document.getElementById('previewFrame');
+        const messagesDiv = document.getElementById('messages');
+        const aiInput = document.getElementById('aiInput');
+        const lineCount = document.getElementById('lineCount');
+
+        // Update line count
+        function updateLineCount() {
+            const lines = codeInput.value.split('\n').length;
+            lineCount.textContent = lines;
+        }
+
+        codeInput.addEventListener('input', updateLineCount);
+
+        // Run code
+        function runCode() {
+            const code = codeInput.value;
+            previewFrame.contentDocument.open();
+            previewFrame.contentDocument.write(code);
+            previewFrame.contentDocument.close();
+        }
+
+        // Clear code
+        function clearCode() {
+            codeInput.value = '';
+            updateLineCount();
+        }
+
+        // Save code (demo)
+        function saveCode() {
+            alert('Code saved! (Demo - Connect backend for real save)');
+        }
+
+        // Send AI message
+        function sendMessage() {
+            const message = aiInput.value.trim();
+            if (!message) return;
+
+            // Add user message
+            addMessage(message, 'user-message');
+            aiInput.value = '';
+
+            // Simulate AI response
+            setTimeout(() => {
+                const aiResponses = [
+                    "I can help you with that! Would you like me to generate code?",
+                    "That's a great question about code structure.",
+                    "I recommend using semantic HTML for better accessibility.",
+                    "For this task, I suggest using modern ES6+ JavaScript features.",
+                    "Consider using CSS Grid for layout management."
+                ];
+                const randomResponse = aiResponses[Math.floor(Math.random() * aiResponses.length)];
+                addMessage(randomResponse, 'ai-message');
+            }, 1000);
+        }
+
+        function addMessage(text, className) {
+            const msg = document.createElement('div');
+            msg.className = `message ${className}`;
+            msg.textContent = text;
+            messagesDiv.appendChild(msg);
+            messagesDiv.scrollTop = messagesDiv.scrollHeight;
+        }
+
+        // Ask AI button
+        function askAI() {
+            aiInput.focus();
+            addMessage("What would you like help with?", 'ai-message');
+        }
+
+        // Enter key in AI input
+        aiInput.addEventListener('keypress', (e) => {
+            if (e.key === 'Enter') sendMessage();
+        });
+
+        // Tab switching (demo)
+        document.querySelectorAll('.tab').forEach((tab, index) => {
+            tab.addEventListener('click', () => {
+                document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+                tab.classList.add('active');
+                // In real implementation, switch editor modes
+                alert(`Switched to ${tab.textContent} mode (Demo)`);
+            });
+        });
+
+        // Keyboard shortcut for running code (Ctrl/Cmd + Enter)
+        document.addEventListener('keydown', (e) => {
+            if ((e.ctrlKey || e.metaKey) && e.key === 'Enter') {
+                runCode();
+            }
+        });
+    </script>
+</body>
+</html>
